@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+Moved to the current Companion module API (`@companion-module/base` 2.1, Node.js 26), as in the Bitfocus module template. **Needs Companion 5.0 or later**; Companion 4.x keeps 1.0.1.
+
+- "WLAN: change password" returns the new password as the result of the action, so it can be stored in a local variable of the button, e.g. to show a freshly generated guest password right away. Empty when the password was not changed.
+- "Diagnostics report: show the download address" returns the address as its result.
+- A FRITZ!Box user without the "Smart Home" or "FRITZ!Box Settings" right is shown with Companion's own "Insufficient Permissions" status instead of a general warning.
+- Build and CI follow the current template: Node.js 26, Yarn 4.18, ESLint 10.
+
 ## 1.0.1
 
 Fixes from the Bitfocus review of 1.0.0:

@@ -289,16 +289,18 @@ console.log('Router status and smart home against a working box')
 	check('all WLAN off like the button', box.state.wlanGlobal === 0)
 	await runAction(record, 'wlan_password', { wlan: 'guest', mode: 'set', password: 'Neues-Passwort-1', length: 12 })
 	check('guest password set', box.state.wlans['/upnp/control/wlanconfig3'].key === 'Neues-Passwort-1')
-	await runAction(record, 'wlan_password', { wlan: 'guest', mode: 'random', password: '', length: 14 })
+	const result = await runAction(record, 'wlan_password', { wlan: 'guest', mode: 'random', password: '', length: 14 })
 	const generated = box.state.wlans['/upnp/control/wlanconfig3'].key
 	check('random guest password', /^[a-km-zA-HJ-NP-Z2-9]{14}$/.test(generated), generated)
+	check('the new password is the result of the action', result === generated, String(result))
 	await waitFor(() => record.variables.wlan_guest_password === generated, 'new password read back', 4000)
 	check('the new password shows up in the variable', record.variables.wlan_guest_password === generated)
 	const keyBefore = box.state.wlans['/upnp/control/wlanconfig3'].key
-	await runAction(record, 'wlan_password', { wlan: 'guest', mode: 'set', password: 'kurz', length: 12 })
+	const refused = await runAction(record, 'wlan_password', { wlan: 'guest', mode: 'set', password: 'kurz', length: 12 })
 	check(
-		'a too short password is refused before it reaches the box',
-		box.state.wlans['/upnp/control/wlanconfig3'].key === keyBefore &&
+		'a too short password is refused before it reaches the box, with an empty result',
+		refused === '' &&
+			box.state.wlans['/upnp/control/wlanconfig3'].key === keyBefore &&
 			record.logs.some((l) => l.level === 'warn' && /at least 8/.test(l.message)),
 	)
 	await runAction(record, 'wlan_ssid', { wlan: 'guest', ssid: 'Event Gast' })
@@ -383,7 +385,12 @@ console.log('Router status and smart home against a working box')
 	const page = await instance.handleHttpRequest(httpRequest('/'))
 	check('a start page links to the report', page.status === 200 && page.body.includes('href="diagnostics"'))
 	check('other paths are not found', (await instance.handleHttpRequest(httpRequest('/nope'))).status === 404)
-	await runAction(record, 'diagnostics_report', { bindIp: '192.168.20.100', allIp: '', bindPort: '8000' })
+	const address = await runAction(record, 'diagnostics_report', {
+		bindIp: '192.168.20.100',
+		allIp: '',
+		bindPort: '8000',
+	})
+	check('the address is the result of the action', address === 'http://192.168.20.100:8000/instance/fritz/diagnostics')
 	check(
 		'the action logs the download address from the binding',
 		record.logs.some(
@@ -568,11 +575,11 @@ console.log('User without the Smart Home right')
 {
 	const box = await startFakeBox({ smartHomeForbidden: true })
 	const { instance, record } = await startInstance(box.port)
-	await waitFor(() => lastStatus(record)?.status === 'unknown_warning', 'smart home warning')
+	await waitFor(() => lastStatus(record)?.status === 'insufficient_permissions', 'smart home warning')
 	await waitFor(() => record.variables.device_connected === 'true', 'router connection')
 	check(
 		'the connection shows a warning, not an authentication failure',
-		lastStatus(record)?.status === 'unknown_warning',
+		lastStatus(record)?.status === 'insufficient_permissions',
 		JSON.stringify(lastStatus(record)),
 	)
 	check('the warning says how to switch smart home off', /Smart home interval/.test(lastStatus(record)?.message ?? ''))
@@ -586,7 +593,7 @@ console.log('User without the Smart Home right: no session pile-up')
 	for (const aha of [false, true]) {
 		const box = await startFakeBox({ smartHomeForbidden: true, smartHome: !aha, legacyRestAnswer: aha })
 		const { instance, record } = await startInstance(box.port, { smartHomeInterval: 2 })
-		await waitFor(() => lastStatus(record)?.status === 'unknown_warning', 'smart home warning')
+		await waitFor(() => lastStatus(record)?.status === 'insufficient_permissions', 'smart home warning')
 		await new Promise((resolve) => setTimeout(resolve, 4500))
 		const via = aha ? 'AHA' : 'REST'
 		check(`${via}: one login for several smart home reads`, box.state.loginAttempts === 1, `${box.state.loginAttempts}`)
@@ -606,7 +613,7 @@ console.log('User without the FRITZ!Box Settings right')
 	const status = lastStatus(record)
 	check(
 		'the connection shows a warning that names the right, also after the next read',
-		status?.status === 'unknown_warning' && /FRITZ!Box Settings/.test(status.message ?? ''),
+		status?.status === 'insufficient_permissions' && /FRITZ!Box Settings/.test(status.message ?? ''),
 		JSON.stringify(status),
 	)
 	check(

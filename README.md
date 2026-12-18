@@ -4,6 +4,8 @@ A [Bitfocus Companion](https://bitfocus.io/companion) module for the FRITZ!Box: 
 
 See [companion/HELP.md](companion/HELP.md) for what it offers and how to set up the box.
 
+Since 1.1.0 the module needs Companion 5.0 or later (module API 2.1). Companion 4.3 and 4.x keep version 1.0.1.
+
 The module has been tested with real boxes, in the home network and over MyFRITZ!: a FRITZ!Box 6660 Cable with FRITZ!OS 8.40 (smart home over the REST API) and a FRITZ!Box 7490 with FRITZ!OS 7.62 (fibre over its LAN 1 port, smart home over AHA-HTTP).
 
 ## Reporting problems
@@ -31,6 +33,8 @@ Please open an issue at https://github.com/bitfocus/companion-module-fritz-fritz
 The specifications are published by FRITZ! at https://fritz.com/pages/schnittstellen.
 
 ## Development
+
+Node.js 26 and Yarn 4. Node 26 no longer ships `corepack`; install it once with `npm install -g corepack` and run `corepack enable`, or call Yarn as `npx corepack yarn ...`.
 
 ```bash
 yarn install

@@ -26,12 +26,17 @@ export type ActionsSchema = {
 	sh_trigger: { options: { trigger: string; mode: SwitchMode } }
 	wan_reconnect: { options: NoOptions }
 	wlan_switch: { options: { wlan: string; mode: SwitchMode } }
-	wlan_password: { options: { wlan: string; mode: 'set' | 'random'; password: string; length: number } }
+	wlan_password: {
+		options: { wlan: string; mode: 'set' | 'random'; password: string; length: number }
+		/** The new password, empty when it was not changed. */
+		result: string
+	}
 	wlan_ssid: { options: { wlan: string; ssid: string } }
 	host_wake: { options: { host: string } }
 	host_internet: { options: { host: string; mode: 'block' | 'allow' | 'toggle' } }
 	box_reboot: { options: { confirm: boolean } }
-	diagnostics_report: { options: NoOptions }
+	/** The download address of the report. */
+	diagnostics_report: { options: NoOptions; result: string }
 	refresh: { options: NoOptions }
 }
 
@@ -473,8 +478,10 @@ export function UpdateActions(self: ModuleInstance): void {
 			name: 'Diagnostics report: show the download address',
 			description:
 				'For problem reports: writes into the log, and into the variable device_diagnostics_url, where the ' +
-				'diagnostics report of this connection can be downloaded with a browser. Passwords are never ' +
-				'included; addresses, names and serial numbers are replaced by placeholders.',
+				'diagnostics report of this connection can be downloaded with a browser. The address is also the ' +
+				'result of the action. Passwords are never included; addresses, names and serial numbers are ' +
+				'replaced by placeholders.',
+			hasResult: true,
 			// The address of the Companion web server is only known to Companion. These hidden fields hand
 			// its internal variables to the action, so the link uses the actual binding.
 			options: [
@@ -514,7 +521,7 @@ export function UpdateActions(self: ModuleInstance): void {
 				self.log('info', `Diagnostics report: open ${url} in a browser`)
 				// Built right away, so it is usually ready by the time the address is opened.
 				void self.prepareDiagnostics()
-				return Promise.resolve()
+				return url
 			},
 		},
 
@@ -570,7 +577,9 @@ export function UpdateActions(self: ModuleInstance): void {
 			name: 'WLAN: change password',
 			description:
 				'Sets a new WLAN password, typed in or generated. Devices already connected have to connect ' +
-				'again with the new password. The current password is in the variable of that WLAN, e.g. wlan_guest_password.',
+				'again with the new password. The current password is in the variable of that WLAN, e.g. ' +
+				'wlan_guest_password. The result of the action is the new password, or empty when it was not changed.',
+			hasResult: true,
 			options: [
 				{
 					id: 'wlan',
@@ -613,7 +622,7 @@ export function UpdateActions(self: ModuleInstance): void {
 				const wlan = findWlan(self.router.wlans, action.options.wlan)
 				if (!wlan) {
 					self.log('warn', `WLAN password: "${action.options.wlan}" is not known on this box`)
-					return
+					return ''
 				}
 				const password =
 					action.options.mode === 'random'
@@ -622,12 +631,13 @@ export function UpdateActions(self: ModuleInstance): void {
 				const problem = wlanPasswordProblem(password)
 				if (problem) {
 					self.log('warn', `WLAN password: not changed, ${problem}`)
-					return
+					return ''
 				}
 				const title = wlan.guest ? 'guest WLAN' : `WLAN ${wlan.band || wlan.index}`
-				await self.runRouter(`New password for the ${title}`, async (reader) =>
+				const done = await self.runRouter(`New password for the ${title}`, async (reader) =>
 					reader.setWlanPassword(wlan.serviceId, password),
 				)
+				return done ? password : ''
 			},
 		},
 

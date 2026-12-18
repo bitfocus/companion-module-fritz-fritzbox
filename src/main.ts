@@ -97,8 +97,9 @@ const STATUS_RANK: Partial<Record<InstanceStatus, number>> = {
 	[InstanceStatus.ConnectionFailure]: 2,
 	[InstanceStatus.UnknownError]: 3,
 	[InstanceStatus.Connecting]: 4,
-	[InstanceStatus.UnknownWarning]: 5,
-	[InstanceStatus.Ok]: 6,
+	[InstanceStatus.InsufficientPermissions]: 5,
+	[InstanceStatus.UnknownWarning]: 6,
+	[InstanceStatus.Ok]: 7,
 }
 
 export { UpgradeScripts }
@@ -667,7 +668,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			if (reader.lacksRightFor(ESSENTIAL_AREAS)) {
 				const message = 'The FRITZ!Box user lacks the "FRITZ!Box Settings" right, so the router status stays empty'
 				this.#logProblem('router', 'permission', 'warn', message)
-				this.#setStatus('router', InstanceStatus.UnknownWarning, message)
+				this.#setStatus('router', InstanceStatus.InsufficientPermissions, message)
 			} else {
 				this.#clearProblem('router')
 				this.#setStatus('router', InstanceStatus.Ok)
@@ -806,12 +807,12 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			return
 		}
 		if (error instanceof SmartHomeError && error.isPermission) {
-			// The login itself worked, and the router part may be fine, so this is a warning: the
-			// connection is not broken, the user just has no smart home access.
+			// The login itself worked, and the router part may be fine, so Companion shows this as a
+			// warning: the connection is not broken, the user just has no smart home access.
 			const message =
 				'The FRITZ!Box user lacks the "Smart Home" right; set "Smart home interval" to 0 if smart home is not needed'
 			this.#logProblem('smarthome', 'permission', 'warn', `${message} (${error.message})`)
-			this.#setStatus('smarthome', InstanceStatus.UnknownWarning, message)
+			this.#setStatus('smarthome', InstanceStatus.InsufficientPermissions, message)
 			return
 		}
 		const message = describe(error)

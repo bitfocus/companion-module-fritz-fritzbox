@@ -241,3 +241,29 @@ The report is served by the web server of Companion, at `/instance/<name of the 
 - The box only reports a button press when it is next read, so the "button pressed" feedback can lag by up to the smart home interval.
 - The module holds one login session on the box and logs out when the connection is disabled.
 - When the box is unreachable, e.g. during the nightly reconnect of the internet line, the module says so once in the log and connects again by itself as soon as the box answers. Over MyFRITZ! or another dynamic DNS name that is as soon as the name points to the new IP address. Nothing needs to be restarted.
+
+### Version history
+
+The full list of changes is in the [changelog](https://github.com/bitfocus/companion-module-fritz-fritzbox/blob/main/CHANGELOG.md).
+
+**1.1.0** (needs Companion 5.0 or later; Companion 4.x keeps 1.0.1)
+
+- "WLAN: change password" returns the new password as the result of the action. Store it in a local variable of the button to show a freshly generated guest password right away. It is empty when the password was not changed.
+- "Diagnostics report: show the download address" returns the address as its result.
+- A missing "Smart Home" or "FRITZ!Box Settings" right is shown with Companion's "Insufficient Permissions" status.
+
+**1.0.1**
+
+- Over the internet the HTTPS certificate of the box is checked. MyFRITZ! names need nothing; for another dynamic DNS name or an IP address, tick "Accept the certificate the box signed itself".
+- The new WLAN password and name take variables, e.g. `$(custom:guest_pw)`.
+- WLANs can be named by band (`24ghz`, `5ghz`, `6ghz`) as in the variables, so a button means the same band on another model. Existing buttons keep working.
+- Templates, scenarios and routines can be typed in by name.
+- A mobile connection switched off on the box shows as `false` instead of its variables disappearing.
+- A user without the "Smart Home" right no longer leaves extra login sessions open on the box; a user without the "FRITZ!Box Settings" right gets a warning instead of empty router values.
+
+**1.0.0**
+
+- First stable version, tested with a FRITZ!Box 6660 Cable (FRITZ!OS 8.40) and a FRITZ!Box 7490 (FRITZ!OS 7.62), in the home network and over MyFRITZ!.
+- Smart home on FRITZ!OS 7.x works through the older AHA-HTTP interface, chosen automatically.
+- With fibre over a LAN port the line rate shows the capacity set in the box, not the port speed.
+- The diagnostics report also works with slow boxes over the internet; the browser shows a waiting page until it is ready.
